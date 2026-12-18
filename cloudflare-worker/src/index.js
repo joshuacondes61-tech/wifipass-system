@@ -161,7 +161,13 @@ export default {
       merged.set("referrer-policy", "no-referrer");
       return new Response(response.body, { status: response.status, headers: merged });
     } catch (error) {
-      return json({ error: "server_error", message: "An unexpected server error occurred." }, 500);
+      console.error("WiFiPass API error:", error);
+      const response = json({ error: "server_error", message: "The API encountered an internal error. Check the Worker logs for details." }, 500);
+      const merged = new Headers(response.headers);
+      for (const [key, value] of Object.entries(headers)) merged.set(key, value);
+      merged.set("x-content-type-options", "nosniff");
+      merged.set("referrer-policy", "no-referrer");
+      return new Response(response.body, { status: response.status, headers: merged });
     }
   }
 };
