@@ -166,7 +166,7 @@ export default {
         message: error?.message || String(error),
         stack: error?.stack || null
       });
-      const response = json({ error: "server_error", message: "The API encountered an internal error. Check the Worker logs for details." }, 500);
+      const response = json({ error: "server_error", message: "Temporary diagnostic: " + String(error?.name || "Error") + ": " + String(error?.message || error).slice(0, 240) }, 500);
       const merged = new Headers(response.headers);
       for (const [key, value] of Object.entries(headers)) merged.set(key, value);
       merged.set("x-content-type-options", "nosniff");
