@@ -63,7 +63,7 @@ async function requireAdmin(request, env) {
 function corsHeaders(request, env) {
   const origin = request.headers.get("origin");
   const allowed = (env.CORS_ORIGIN || "").split(",").map(x => x.trim()).filter(Boolean);
-  const headers = { "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "Content-Type,Authorization" };
+  const headers = { "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "Content-Type,Authorization,x-bootstrap-token" };
   if (origin && (allowed.includes("*") || allowed.includes(origin))) headers["access-control-allow-origin"] = origin;
   return headers;
 }
@@ -87,7 +87,7 @@ async function handle(request, env) {
     const body = await readBody(request);
     const email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || password.length < 12) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 12) {
       return json({ error: "invalid_request", message: "Provide a valid email and a password with at least 12 characters." }, 400);
     }
     const hashed = await passwordHash(password);
