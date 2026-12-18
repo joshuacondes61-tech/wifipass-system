@@ -1,6 +1,6 @@
 # WiFiPass — Connect. Pay. Surf.
 
-A responsive voucher portal and local demo admin dashboard for a small paid-WiFi business.
+A responsive voucher portal and local demo admin dashboard for a small paid-WiFi business, with a new local API starter.
 
 ## Preview
 Open `index.html` in a browser, or enable GitHub Pages (Settings → Pages → Deploy from a branch → `main` → `/ (root)`).
@@ -13,8 +13,16 @@ Open `index.html` in a browser, or enable GitHub Pages (Settings → Pages → D
 - Responsive customer/admin interface
 - Browser-local persistence using localStorage
 
+## New: local backend starter
+The `server/` folder contains a Node.js API starter with SQLite storage, admin sign-in, plan listing, voucher generation, and voucher validation. See [server setup instructions](server/README.md).
+
+This API is a development scaffold. It is not yet connected to the static customer/admin interface or a hotspot gateway. Voucher validation does not grant internet access.
+
+## Current network test
+The Windows 11 laptop successfully shares its Huawei Wi-Fi internet connection through Windows Mobile Hotspot to a phone. This confirms basic connection sharing only; it does not prove captive-portal enforcement or per-voucher access control.
+
 ## Important: demo, not live hotspot control
-This repository currently contains a **front-end prototype**. Voucher records are stored in the visitor's browser and are not secure or shared between devices. The customer form does not authenticate against the Huawei EchoLife EG8245H5, disconnect clients, limit bandwidth, or grant internet access. Do not sell vouchers based on this demo as if it were already enforcing access.
+The existing `index.html` is still a browser-only prototype. Voucher records are stored in the visitor's browser and are not secure or shared between devices. The customer form does not authenticate against the Huawei EchoLife EG8245H5, disconnect clients, limit bandwidth, or grant internet access. Do not sell vouchers based on this demo as if it were already enforcing access.
 
 ## Production architecture
 A live deployment needs:
