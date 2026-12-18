@@ -77,6 +77,23 @@ async function handle(request, env) {
   if (method === "GET" && path === "/api/v1/health") {
     return json({ ok: true, service: env.APP_NAME || "WiFiPass API", databaseConnected: true, gatewayConnected: false, note: "Voucher management is online. Internet access is not controlled until a compatible captive-portal gateway is integrated." });
   }
+  if (method === "POST" && path === "/api/v1/setup/bootstrap") {
+    const setupToken = request.headers.get("x-bootstrap-token") || "";
+    if (!env.BOOTSTRAP_ADMIN_TOKEN || setupToken.length < 32 || setupToken !== env.BOOTSTRAP_ADMIN_TOKEN) {
+      return json({ error: "forbidden", message: "Bootstrap token is missing or incorrect." }, 403);
+    }
+    const existing = await env.DB.prepare("SELECT COUNT(*) AS total FROM admins").first();
+    if (Number(existing?.total || 0) > 0) return json({ error: "setup_locked", message: "An administrator already exists. Bootstrap is permanently locked." }, 409);
+    const body = await readBody(request);
+    const email = String(body.email || "").trim().toLowerCase();
+    const password = String(body.password || "");
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || password.length < 12) {
+      return json({ error: "invalid_request", message: "Provide a valid email and a password with at least 12 characters." }, 400);
+    }
+    const hashed = await passwordHash(password);
+    await env.DB.prepare("INSERT INTO admins(email,password_hash) VALUES(?,?)").bind(email, hashed.encoded).run();
+    return json({ ok: true, message: "Initial administrator created. Remove the BOOTSTRAP_ADMIN_TOKEN secret now." }, 201);
+  }
   if (method === "GET" && path === "/api/v1/plans") {
     const { results } = await env.DB.prepare("SELECT id,name,duration_minutes AS durationMinutes,price_centavos AS priceCentavos FROM plans WHERE active=1 ORDER BY id").all();
     return json({ plans: results });
