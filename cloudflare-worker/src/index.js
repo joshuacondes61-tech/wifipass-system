@@ -161,7 +161,11 @@ export default {
       merged.set("referrer-policy", "no-referrer");
       return new Response(response.body, { status: response.status, headers: merged });
     } catch (error) {
-      console.error("WiFiPass API error:", error);
+      console.error("WiFiPass API error:", {
+        name: error?.name || "Error",
+        message: error?.message || String(error),
+        stack: error?.stack || null
+      });
       const response = json({ error: "server_error", message: "The API encountered an internal error. Check the Worker logs for details." }, 500);
       const merged = new Headers(response.headers);
       for (const [key, value] of Object.entries(headers)) merged.set(key, value);
