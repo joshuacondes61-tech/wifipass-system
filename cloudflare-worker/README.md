@@ -19,12 +19,17 @@ The repository's `wrangler.toml` is provided for a future CLI workflow. The dash
 ## 4. Add secrets and variables
 Worker → **Settings → Variables and Secrets**:
 - Add secret `JWT_SECRET`: use a unique random value at least 32 characters long. Never commit it to GitHub or put it in frontend JavaScript.
-- Add secret `BOOTSTRAP_ADMIN_PASSWORD`: choose a strong unique admin password.
-- Add variable `BOOTSTRAP_ADMIN_EMAIL`: your private admin email.
+- Add secret `BOOTSTRAP_ADMIN_TOKEN`: a separate random value of at least 32 characters. It is used only once to create the first admin.
 - Add variable `CORS_ORIGIN`: your exact published Pages site origin, e.g. `https://YOUR-SITE.pages.dev`. Do not use a wildcard for a public admin portal.
 
-## 5. Create the first admin
-This Worker intentionally does not expose a public admin-registration route. To create the first admin, use the D1 Console after replacing the placeholders below with the email and generated password hash. The password hash format is PBKDF2-SHA256 with 210,000 iterations and a random 16-byte salt. Easiest secure bootstrap: ask me to add a one-time, secret-protected bootstrap route before deploying, then remove it after first use. Do not store a plaintext password in D1.
+## 5. Create the first admin (one time)
+After deploying and setting the secrets, send a POST request to `https://YOUR-WORKER.workers.dev/api/v1/setup/bootstrap` with header `x-bootstrap-token: YOUR_BOOTSTRAP_ADMIN_TOKEN` and JSON body:
+
+```json
+{"email":"your-private-admin-email@example.com","password":"a-unique-password-at-least-12-chars"}
+```
+
+Use an API client such as the browser-based Cloudflare API playground or a REST client. This route only works while the admins table is empty. After it succeeds, delete the `BOOTSTRAP_ADMIN_TOKEN` secret from Worker settings. Passwords are stored as PBKDF2-SHA256 hashes, never plaintext.
 
 ## API
 - `GET /api/v1/health`
