@@ -13,6 +13,12 @@ Open `index.html` in a browser, or enable GitHub Pages (Settings → Pages → D
 - Responsive customer/admin interface
 - Browser-local persistence using localStorage
 
+## Hosted backend: Cloudflare Workers + D1
+
+A Cloudflare deployment package is available in [`cloudflare-worker/`](cloudflare-worker/README.md). It includes a D1 schema and Worker API for admin authentication, plans, voucher generation, and voucher validation. Deploy and configure it using the dashboard instructions; no local Node.js installation is needed.
+
+**Important:** The static `index.html` is still a prototype and has not yet been connected to this hosted API. The API also does not control the Huawei router or authorize internet sessions until a compatible captive-portal gateway is integrated.
+
 ## New: local backend starter
 The `server/` folder contains a Node.js API starter with SQLite storage, admin sign-in, plan listing, voucher generation, and voucher validation. See [server setup instructions](server/README.md).
 
