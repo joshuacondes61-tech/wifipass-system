@@ -51,8 +51,11 @@ try {
 Write-Output '=== Available WFP diagnostic commands ==='
 $netsh = Get-Command netsh.exe -ErrorAction SilentlyContinue
 if ($netsh) {
-    & $netsh.Source wfp show options
-    Write-Output "netsh exit code (show options): $LASTEXITCODE"
+    foreach ($option in @('NETEVENTS', 'KEYWORDS', 'TXNWATCHDOG')) {
+        Write-Output "--- WFP options: $option ---"
+        & $netsh.Source wfp show options ("optionsfor=" + $option)
+        Write-Output "netsh exit code ($option): $LASTEXITCODE"
+    }
 } else {
     Write-Output 'netsh.exe not found.'
 }
