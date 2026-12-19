@@ -79,3 +79,20 @@ Invoke-WebRequest -Uri $url -OutFile $out
 ```
 
 Copy the complete output back for review. Do not run firewall reset/disable commands or install packet-filter drivers.
+
+
+## Run the read-only WFP inspection
+
+This optional diagnostic checks WFP/firewall service and driver presence, runs `netsh wfp show options`, and attempts a temporary WFP state snapshot. The snapshot is parsed for element counts and deleted afterward. It does not add/remove WFP filters, providers, callouts, firewall rules, drivers, routes, adapters, services, ICS, or hotspot settings.
+
+Run PowerShell as Administrator for the fullest result. If the state export is denied, the script reports that limitation; do not change permissions or disable security controls to work around it.
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass -Force
+$url = "https://raw.githubusercontent.com/joshuacondes61-tech/wifipass-system/windows-gateway-prototype/gateway/windows/tools/Get-WiFiPassWfpInspection.ps1"
+$out = "C:\WiFiPass\Get-WiFiPassWfpInspection.ps1"
+Invoke-WebRequest -Uri $url -OutFile $out
+& $out
+```
+
+Share the complete output for review. This is an inventory only; it is not proof that a particular filtering design is safe for the live shared Wi-Fi adapter.
