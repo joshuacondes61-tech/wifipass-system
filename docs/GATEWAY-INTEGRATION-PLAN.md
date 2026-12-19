@@ -1,0 +1,73 @@
+# WiFiPass Gateway Integration Plan
+
+## Current status
+
+The Cloudflare Worker and D1 database manage plans and vouchers. The customer page can validate a voucher and load live plans. This does **not** grant network access: the current API health response reports `gatewayConnected: false`.
+
+Keep the existing GoinsMonter / Windows Internet Connection Sharing setup unchanged until a replacement gateway passes the acceptance tests below. Do not advertise or sell voucher-gated access yet.
+
+## Required gateway responsibilities
+
+A compatible gateway must sit in the traffic path for every customer device and be able to:
+
+1. Block internet traffic before authentication (while allowing DHCP, DNS, the portal, and required connectivity checks).
+2. Redirect or otherwise present the WiFiPass customer portal.
+3. Identify the connecting client from gateway-observed data, not values supplied by browser JavaScript.
+4. Ask the WiFiPass API to redeem a voucher and create a timed session.
+5. Enforce the granted session duration locally and deny/terminate access at expiry.
+6. Report session start, stop, and disconnect events to the API.
+7. Fail closed if authorization cannot be verified; never grant access just because the API is unavailable.
+
+## Proposed trust boundary
+
+- **Customer browser:** submits only the voucher code to the public API. It must not be trusted to choose its own MAC address, IP address, session duration, plan price, or authorization state.
+- **Gateway:** observes the client identity and network state. It authenticates to the API using a per-gateway credential kept on the gateway, never in HTML or frontend JavaScript.
+- **Cloudflare Worker + D1:** validates and atomically redeems a voucher, stores the session, and returns only the authorization result to an authenticated gateway.
+- **Gateway enforcement:** remains responsible for allowing/denying packets and disconnecting the client when the session expires. A Cloudflare Worker cannot directly filter packets on the local Windows hotspot.
+
+## API capabilities still needed (not implemented)
+
+The following is a design contract, not a claim that these routes already exist:
+
+- Gateway heartbeat / health registration, authenticated with a gateway-specific secret.
+- Create or redeem session, requiring a gateway-authenticated request and gateway-observed client identifier.
+- Atomic voucher transition from `available` to `redeemed` so two clients cannot spend the same code.
+- Session record containing an opaque session ID, voucher ID, plan ID, client identity, start time, expiry time, status, and gateway ID.
+- Session status lookup and authenticated stop/disconnect event.
+- Replay protection / idempotency key for redemption retries.
+- Audit events for redemption, authorization, expiry, manual disconnect, and errors.
+
+Do not implement a public endpoint that accepts arbitrary client MAC/IP values and treats them as proof of a real connected device. Do not mark a voucher redeemed until the gateway can actually enforce the resulting session, or provide a safe recovery path for a failed authorization.
+
+## Gateway selection gate
+
+Before writing a vendor-specific adapter, verify all of these against the exact software edition and hardware:
+
+- Supports Windows 11 and the intended Wi-Fi hotspot mode.
+- Can use the laptop's available network interfaces in the required public/private roles.
+- Can block unauthenticated clients before login.
+- Supports an external authentication mechanism that can securely call WiFiPass (documented API, RADIUS, or a documented server-side CGI integration).
+- Can enforce a session timeout and actively terminate/deny the client at expiry.
+- Can provide a reliable client identifier to the authentication integration.
+- Does not require changing the ISP-managed Huawei router.
+
+A product having a built-in voucher list or a customizable login page is not, by itself, proof that it can authenticate against WiFiPass D1.
+
+## Current hardware constraint
+
+The laptop has one physical Wi-Fi adapter in use for the HYDROGEN 2.0 uplink, a Wi-Fi Direct virtual adapter for GoinsMonter, and a disconnected Ethernet adapter. A gateway that requires two independent physical interfaces may not work with this arrangement. This must be confirmed before installation or changing ICS. No assumption should be made that a virtual adapter satisfies a vendor's two-interface requirement.
+
+## Acceptance tests before production
+
+1. Connect a phone to the test SSID without entering a voucher: internet access must be blocked.
+2. Open the portal and submit an invalid voucher: access remains blocked and the code is not consumed.
+3. Submit a valid voucher: exactly one session is created and internet access starts.
+4. Submit the same voucher from another device: it must be rejected.
+5. Confirm the remaining time matches the plan and survives page refresh / reconnect according to the defined policy.
+6. At expiry, internet access is blocked automatically without relying on the customer closing the browser.
+7. Disconnect/reconnect and gateway/API outage tests must not create free access or consume vouchers incorrectly.
+8. Confirm the admin dashboard shows accurate voucher and session states.
+
+## Rollback
+
+Keep the current hotspot configuration documented and do not stop ICS or change adapter sharing until the candidate gateway has been configured for a separate test path and a rollback procedure is ready. If any acceptance test fails, restore the previous hotspot configuration and keep voucher sales disabled.
