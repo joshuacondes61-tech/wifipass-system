@@ -71,3 +71,30 @@ The laptop has one physical Wi-Fi adapter in use for the HYDROGEN 2.0 uplink, a 
 ## Rollback
 
 Keep the current hotspot configuration documented and do not stop ICS or change adapter sharing until the candidate gateway has been configured for a separate test path and a rollback procedure is ready. If any acceptance test fails, restore the previous hotspot configuration and keep voucher sales disabled.
+
+
+## Candidate evaluation: MyPublicWiFi + custom portal
+
+**Promising for the current laptop, but not yet a verified WiFiPass gateway.**
+
+MyPublicWiFi's official feature page says it supports Windows 10/11 Wi-Fi Direct, captive-portal user authentication, voucher codes, and per-device session information. That makes it a better hardware fit to investigate than a gateway that insists on two physical Ethernet interfaces.
+
+However, its public documentation describes its own voucher authentication and code-list manager; it does not document an external REST authentication callback or a supported way to redeem vouchers against an outside database such as WiFiPass D1.
+
+A third-party Windows hotspot portal project was inspected as a possible bridge. Its integration replaces MyPublicWiFi's login page with a redirect to a separate local web application. That application records guest submissions in its own SQLite database and reads MyPublicWiFi lease/log data. It is useful evidence that a custom portal page can be presented on top of MyPublicWiFi, but it does **not** demonstrate that a WiFiPass-approved voucher can unlock MyPublicWiFi's firewall or that a D1 session can disconnect a client at expiry.
+
+Therefore:
+- Do not install that third-party project on the production laptop.
+- Do not replace MyPublicWiFi's login page yet.
+- Do not treat a successful D1 voucher check as network authorization.
+- Do not copy voucher records into a second database as a substitute for live D1 authentication.
+- The next proof needed is a documented MyPublicWiFi server-side authentication hook/API, or a controlled test showing that an approved local integration can invoke the actual MyPublicWiFi authorization and deauthorization mechanism.
+
+ARPMiner is not the first choice for this hardware: its official requirements specify separate Ethernet interfaces for the private hotspot and public internet zones, and its NAT mode stops Windows ICS. The currently observed laptop arrangement does not meet that documented physical-interface requirement.
+
+## Research references
+
+- MyPublicWiFi official feature and authentication overview: https://mypublicwifi.com/publicwifi/en/index.html
+- ARPMiner official support / interface requirements: https://www.kaplansoft.com/arpminer/support.html
+- ARPMiner official manual: https://www.kaplansoft.com/arpminer/ARPMiner-Manual.pdf
+- Third-party Windows portal project inspected for architecture only: https://github.com/SelimOZD/windows-hotspot-captive-portal
