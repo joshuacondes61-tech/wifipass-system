@@ -64,7 +64,7 @@ async function api(request,url,env){
   if(!env.API)throw Error("API binding unavailable");
   res=await env.API.fetch(new Request(UPSTREAM+url.pathname,{method:request.method,headers:outgoing,body,redirect:'error'}));
   data=await res.json();
- }catch{return err('The service is temporarily unavailable.',503,kind==='logout'?{'set-cookie':cookie('',0)}:{})}
+ }catch(e){console.error('Frontend API request failed',e?.name||'Error',e?.message||'Unknown');return err('The service is temporarily unavailable.',503,kind==='logout'?{'set-cookie':cookie('',0)}:{})}
  if(kind==='logout')return res.ok?json({ok:true},200,{'set-cookie':cookie('',0)}):err('Sign-out not confirmed.',503,{'set-cookie':cookie('',0)});
  if(!res.ok)return err(failure(res.status),res.status===401||res.status===400||res.status===403||res.status===404||res.status===409||res.status===429?res.status:502,
   res.status===401?{'set-cookie':cookie('',0)}:{});
@@ -82,8 +82,25 @@ async function api(request,url,env){
  }
  return json(data,res.status);
 }
+async function diagnose(env){
+ const result={frontend:"GOINMONSTER R7",bindingConfigured:typeof env?.API?.fetch==="function"};
+ if(!result.bindingConfigured)return json({...result,ok:false,problem:"missing_service_binding"},503);
+ try{
+  const response=await env.API.fetch(new Request(UPSTREAM+"/api/v1/plans",{headers:{accept:"application/json"}}));
+  const contentType=response.headers.get("content-type")||"";
+  result.upstreamStatus=response.status;
+  result.upstreamJson=contentType.includes("application/json");
+  if(!response.ok||!result.upstreamJson)return json({...result,ok:false,problem:"unexpected_upstream_response"},503);
+  const data=await response.json();
+  result.ok=Array.isArray(data.plans);
+  if(result.ok)result.planCount=data.plans.length;
+  else result.problem="invalid_plan_response";
+  return json(result,result.ok?200:503);
+ }catch(e){console.error("Service binding diagnostic failed", e?.name||"Error",e?.message||"Unknown");return json({...result,ok:false,problem:"service_binding_fetch_failed"},503)}
+}
 export default {async fetch(request,env){
  const url=new URL(request.url);
+ if(request.method==='GET'&&url.pathname==='/api/v1/health')return diagnose(env);
  if(url.pathname.startsWith('/api/'))return api(request,url,env);
  if(request.method!=='GET'&&request.method!=='HEAD')return err('Method not permitted.',405);
  let path=url.pathname;
