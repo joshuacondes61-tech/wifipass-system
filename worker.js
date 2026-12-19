@@ -45,7 +45,7 @@ function failure(status){
  const msgs={400:'Check the information entered and try again.',401:'Email or password is incorrect, or your session has ended.',403:'Request not permitted.',404:'The requested item was not found.',409:'This action conflicts with the current voucher or session status.',429:'Too many attempts. Try again in a minute.'};
  return msgs[status]||'The service could not complete your request. Try again shortly.';
 }
-async function api(request,url){
+async function api(request,url,env){
  const kind=routes.get(request.method+' '+url.pathname);
  if(!kind||url.search||(request.headers.get('sec-fetch-site')==='cross-site'&&kind!=='public'))return err('Page not found.',404);
  let body;
@@ -61,7 +61,8 @@ async function api(request,url){
  if(kind==='admin'||kind==='logout')outgoing.authorization='Bearer '+token;
  let res,data;
  try{
-  res=await fetch(UPSTREAM+url.pathname,{method:request.method,headers:outgoing,body,redirect:'error'});
+  if(!env.API)throw Error("API binding unavailable");
+  res=await env.API.fetch(new Request(UPSTREAM+url.pathname,{method:request.method,headers:outgoing,body,redirect:'error'}));
   data=await res.json();
  }catch{return err('The service is temporarily unavailable.',503,kind==='logout'?{'set-cookie':cookie('',0)}:{})}
  if(kind==='logout')return res.ok?json({ok:true},200,{'set-cookie':cookie('',0)}):err('Sign-out not confirmed.',503,{'set-cookie':cookie('',0)});
@@ -81,9 +82,9 @@ async function api(request,url){
  }
  return json(data,res.status);
 }
-export default {async fetch(request){
+export default {async fetch(request,env){
  const url=new URL(request.url);
- if(url.pathname.startsWith('/api/'))return api(request,url);
+ if(url.pathname.startsWith('/api/'))return api(request,url,env);
  if(request.method!=='GET'&&request.method!=='HEAD')return err('Method not permitted.',405);
  let path=url.pathname;
  if(path==='/admin'||path==='/admin/'||path==='/admin.html')path='/admin.html';
