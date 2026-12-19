@@ -72,7 +72,6 @@ The laptop has one physical Wi-Fi adapter in use for the HYDROGEN 2.0 uplink, a 
 
 Keep the current hotspot configuration documented and do not stop ICS or change adapter sharing until the candidate gateway has been configured for a separate test path and a rollback procedure is ready. If any acceptance test fails, restore the previous hotspot configuration and keep voucher sales disabled.
 
-
 ## Candidate evaluation: MyPublicWiFi + custom portal
 
 **Promising for the current laptop, but not yet a verified WiFiPass gateway.**
@@ -92,9 +91,26 @@ Therefore:
 
 ARPMiner is not the first choice for this hardware: its official requirements specify separate Ethernet interfaces for the private hotspot and public internet zones, and its NAT mode stops Windows ICS. The currently observed laptop arrangement does not meet that documented physical-interface requirement.
 
+## Vendor support questions (pending; not yet answered)
+
+The vendor's public feature page documents built-in voucher authentication and automatic expiry, but not external D1 authentication. Before any integration attempt, obtain written answers to these exact questions:
+
+1. Does MyPublicWiFi 31.3 provide a supported **external authentication callback/API** that can validate each voucher against a remote HTTPS endpoint instead of its local voucher list?
+2. If yes, what is the documented request/response format, authentication method, timeout behavior, and exact client/session fields supplied by the server?
+3. Can a successful external callback cause MyPublicWiFi itself to authorize that specific client, without creating a duplicate local voucher account?
+4. Is there a supported API, command-line interface, or service interface to disconnect/revoke one authenticated client immediately?
+5. Can external session expiry or a remote revocation event terminate the client's internet access, and what happens if the laptop temporarily loses internet access to the API?
+6. Does this external-authentication workflow work with Windows 11 Wi-Fi Direct / Mobile Hotspot and Router Mode (NAT), using one Wi-Fi adapter for the uplink and its virtual adapter for clients?
+7. Is this feature available in the current free version, or does it require a paid edition/license?
+
+**Support contact:** https://mypublicwifi.com/publicwifi/en/contact.php
+
+Do not infer that the answer is yes from the presence of a customizable login page, local voucher manager, session counter, or automatic expiry feature. Proceed only after the vendor confirms the supported external-authentication and client-revocation interfaces.
+
 ## Research references
 
 - MyPublicWiFi official feature and authentication overview: https://mypublicwifi.com/publicwifi/en/index.html
+- MyPublicWiFi official support contact: https://mypublicwifi.com/publicwifi/en/contact.php
 - ARPMiner official support / interface requirements: https://www.kaplansoft.com/arpminer/support.html
 - ARPMiner official manual: https://www.kaplansoft.com/arpminer/ARPMiner-Manual.pdf
 - Third-party Windows portal project inspected for architecture only: https://github.com/SelimOZD/windows-hotspot-captive-portal
