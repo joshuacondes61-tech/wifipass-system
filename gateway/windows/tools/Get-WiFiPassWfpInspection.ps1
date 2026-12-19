@@ -73,10 +73,10 @@ if ($netsh) {
             [pscustomobject]@{
                 ExportCreated = $true
                 ExportBytes = (Get-Item -LiteralPath $statePath).Length
-                ProviderElementCount = ([regex]::Matches($raw, '(?i)<provider(?:\\s|>)')).Count
-                SublayerElementCount = ([regex]::Matches($raw, '(?i)<sublayer(?:\\s|>)')).Count
-                CalloutElementCount = ([regex]::Matches($raw, '(?i)<callout(?:\\s|>)')).Count
-                FilterElementCount = ([regex]::Matches($raw, '(?i)<filter(?:\\s|>)')).Count
+                ProviderElementCount = ([regex]::Matches($raw, '(?i)<provider(?:\s|>)')).Count
+                SublayerElementCount = ([regex]::Matches($raw, '(?i)<sublayer(?:\s|>)')).Count
+                CalloutElementCount = ([regex]::Matches($raw, '(?i)<callout(?:\s|>)')).Count
+                FilterElementCount = ([regex]::Matches($raw, '(?i)<filter(?:\s|>)')).Count
             } | Format-List
         } else {
             Write-Output 'WFP state snapshot unavailable. If access was denied, rerun PowerShell as Administrator and retry.'
