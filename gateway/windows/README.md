@@ -64,3 +64,18 @@ Stop it with `Ctrl+C`. The probe reports `enforcementEnabled: false` deliberatel
 ## Next engineering gate
 
 Before any packet blocking is implemented, choose and test a Windows traffic-control mechanism on an isolated client, with a rollback that restores the exact prior state. Do not change the active GoinsMonter configuration or enable voucher sales until every acceptance test passes.
+
+
+## Run the read-only Windows capability inventory
+
+This inventory reports Windows build, firewall profile status, required service status, adapters, and IP configuration. It does not create firewall rules, install drivers, change adapters, alter ICS/hotspot settings, or modify routes/services.
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass -Force
+$url = "https://raw.githubusercontent.com/joshuacondes61-tech/wifipass-system/windows-gateway-prototype/gateway/windows/tools/Get-WiFiPassCapabilityInventory.ps1"
+$out = "C:\WiFiPass\Get-WiFiPassCapabilityInventory.ps1"
+Invoke-WebRequest -Uri $url -OutFile $out
+& $out
+```
+
+Copy the complete output back for review. Do not run firewall reset/disable commands or install packet-filter drivers.
